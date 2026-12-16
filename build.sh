@@ -820,9 +820,17 @@ for f in $PIF_FILES; do
     fi
 done
 # Pin our own default fingerprint instead of whatever the upstream PIF zip ships.
+# Both fetchers are replaced with pif_pin.sh so nothing crawls a new one later.
 if [[ -f "$ROOT/pif.default.prop" ]]; then
     cp -f "$ROOT/pif.default.prop" "$STAGE/pif.prop"
+    cp -f "$ROOT/pif.default.prop" "$STAGE/pif.default.prop"
     green "    pinned default pif.prop from pif.default.prop"
+fi
+if [[ -f "$MODULE_SRC/pif_pin.sh" ]]; then
+    cp -f "$MODULE_SRC/pif_pin.sh" "$STAGE/autopif.sh"
+    cp -f "$MODULE_SRC/pif_pin.sh" "$STAGE/pif_native_fetch.sh"
+    chmod 755 "$STAGE/autopif.sh" "$STAGE/pif_native_fetch.sh"
+    green "    replaced both fingerprint fetchers with pif_pin.sh"
 fi
 # A missing helper means the fingerprint refresh does nothing at run time, and
 # nothing says so until a verdict drops. Fail the build instead.
