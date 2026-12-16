@@ -31,9 +31,25 @@ command -v st_del >/dev/null 2>&1 && { st_del refresh; st_del ts_loop; st_del te
 [ -f "$MODPATH/sync_patch.sh" ] && sh "$MODPATH/sync_patch.sh" boot 2>/dev/null
 
 # --- Bootloader / verified boot props ---
-# DISABLED: Fenrir already forces a green/locked boot state in LK. Spoofing the
-# same props here is redundant and can conflict with the bootloader's own state.
-# Only the encryption state (not a bootloader signal) is kept.
+# Fenrir owns the green/locked state; we do not touch lock props here.
+# The VBMeta digest is different: this device has no androidboot.* digest in its
+# cmdline, so ro.boot.vbmeta.digest stays empty while attestation carries a
+# verifiedBootHash. That contradiction is flagged as a tampered boot state.
+# Mirror the hash TEESimulator already uses so both sides agree.
+_digest=""
+if command -v st_get >/dev/null 2>&1; then
+    _digest=$(st_get boot_hash 2>/dev/null | tr 'A-F' 'a-f' | tr -d ' \t\r\n')
+fi
+case "$_digest" in ''|*[!0-9a-f]*) _digest="" ;; esac
+if [ -z "$_digest" ] && [ -f /data/adb/tricky_store/boot_hash.bin ]; then
+    _digest=$(od -An -tx1 /data/adb/tricky_store/boot_hash.bin 2>/dev/null | tr -d ' \t\r\n')
+fi
+case "$_digest" in
+    ''|*[!0-9a-f]*) ;;
+    *) [ "${#_digest}" -eq 64 ] && resetprop -n ro.boot.vbmeta.digest "$_digest" 2>/dev/null ;;
+esac
+unset _digest
+
 resetprop_if_diff ro.crypto.state encrypted
 
 # Build tags / type — all variants (system, vendor, product, system_ext, etc.)
