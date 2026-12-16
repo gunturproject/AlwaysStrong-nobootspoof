@@ -819,6 +819,11 @@ for f in $PIF_FILES; do
         cp "$PIF_EXTRACT/$f" "$STAGE/$f"
     fi
 done
+# Pin our own default fingerprint instead of whatever the upstream PIF zip ships.
+if [[ -f "$ROOT/pif.default.prop" ]]; then
+    cp -f "$ROOT/pif.default.prop" "$STAGE/pif.prop"
+    green "    pinned default pif.prop from pif.default.prop"
+fi
 # A missing helper means the fingerprint refresh does nothing at run time, and
 # nothing says so until a verdict drops. Fail the build instead.
 for f in $PIF_REQUIRED; do
