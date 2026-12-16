@@ -1,0 +1,40 @@
+name: Build inject (no bootloader spoof)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Install packaging tools
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends zip unzip
+
+      - name: Use committed native binaries
+        run: find native -path '*/prebuilt/*' -type f -exec touch {} +
+
+      - name: Build the inject module
+        run: bash build.sh --variant inject --engine tee
+
+      - name: Verify no bootloader spoof remains
+        run: |
+          if grep -R -E 'resetprop.*(flash\.locked|verifiedbootstate|vbmeta\.device_state|warranty_bit)' module attest; then
+            echo "bootloader spoof found" >&2
+            exit 1
+          fi
+          test -f out/AlwaysStrong-*-inject.zip
+
+      - name: Upload inject module
+        uses: actions/upload-artifact@v4
+        with:
+          name: AlwaysStrong-inject-nobootspoof
+          path: out/AlwaysStrong-*-inject.zip
+          if-no-files-found: error
