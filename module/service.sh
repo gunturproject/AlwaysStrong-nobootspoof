@@ -75,6 +75,21 @@ fi
 until [ "$(getprop sys.boot_completed)" = "1" ]; do sleep 1; done
 
 # Verified-boot / bootloader-lock props are left alone: Fenrir owns that state.
+# Keep ro.boot.vbmeta.digest equal to the attested verifiedBootHash after boot too.
+_digest=""
+if command -v st_get >/dev/null 2>&1; then
+    _digest=$(st_get boot_hash 2>/dev/null | tr 'A-F' 'a-f' | tr -d ' \t\r\n')
+fi
+case "$_digest" in ''|*[!0-9a-f]*) _digest="" ;; esac
+if [ -z "$_digest" ] && [ -f /data/adb/tricky_store/boot_hash.bin ]; then
+    _digest=$(od -An -tx1 /data/adb/tricky_store/boot_hash.bin 2>/dev/null | tr -d ' \t\r\n')
+fi
+case "$_digest" in
+    ''|*[!0-9a-f]*) ;;
+    *) [ "${#_digest}" -eq 64 ] && resetprop -n ro.boot.vbmeta.digest "$_digest" 2>/dev/null ;;
+esac
+unset _digest
+
 resetprop_if_diff ro.secure 1
 resetprop_if_diff ro.debuggable 0
 resetprop_if_diff ro.adb.secure 1
