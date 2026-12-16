@@ -112,8 +112,8 @@ AS_KEYS="auto_fp auto_keybox status_indicator status_notify rom_spoof_block spoo
 # rewritten to the attested date turns it on.
 as_default() {
     case "$1" in
-        auto_fp|auto_keybox|status_indicator|rom_spoof_block|logcat_cleanup|prop_unify|denylist_gms|auto_target) echo 1 ;;
-        custom_keybox|custom_pif|spoof_patch_props|force_patch_props|hide_rom_markers|status_notify) echo 0 ;;
+        auto_keybox|status_indicator|rom_spoof_block|logcat_cleanup|prop_unify|denylist_gms|auto_target) echo 1 ;;
+        auto_fp|custom_keybox|custom_pif|spoof_patch_props|force_patch_props|hide_rom_markers|status_notify) echo 0 ;;
         interval_sec) echo 3600 ;;
         *) echo "" ;;
     esac
