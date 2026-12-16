@@ -104,7 +104,8 @@ done
 # dir; an unpatched lib reads /data/adb/modules/playintegrityfix and spoofs nothing.
 for so in "$MODDIR"/zygisk/*.so; do
     [ -f "$so" ] || continue
-    if grep -aqF '/data/adb/modules/tricky_store' "$so"; then echo "${so##*/}: config path patched ok"
+    # toybox grep -a gives up on long NUL-packed binary lines, so split on NUL first.
+    if tr '\0' '\n' < "$so" 2>/dev/null | grep -qF '/data/adb/modules/tricky_store'; then echo "${so##*/}: config path patched ok"
     else echo "${so##*/}: config path NOT patched (bad build)"; fi
 done
 
